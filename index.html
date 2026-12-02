@@ -84,8 +84,8 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Nasdaq Alpha</h1>
-                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                            PWA
+                        <span id="apiStatusBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                            מקומי
                         </span>
                     </div>
                     <p class="text-[11px] text-slate-400">
@@ -95,6 +95,10 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <button onclick="openSettingsModal()" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5 active:scale-95" title="הגדרות API">
+                    <i class="fa-solid fa-gear"></i>
+                    <span class="hidden sm:inline">הגדרות</span>
+                </button>
                 <button onclick="openInstallModal()" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5 active:scale-95">
                     <i class="fa-solid fa-download"></i>
                     <span class="hidden sm:inline">התקן אפליקציה</span>
@@ -266,6 +270,57 @@
 
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-sm pointer-events-none"></div>
+
+    <!-- Settings / Database API Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="glass-panel bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <h3 class="font-bold text-white text-base">הגדרות API ומסד נתונים</h3>
+                </div>
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-sm">
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    הזן כתובת Endpoint של API או שרת מסד נתונים (למשל Supabase REST / Worker / שרת מותאם) כדי למשוך עדכונים ומניות. ההגדרות נשמרות במכשיר שלך בלבד.
+                </p>
+
+                <div>
+                    <label for="apiEndpointInput" class="block text-xs font-bold text-slate-300 mb-1">כתובת API Endpoint (URL)</label>
+                    <input type="url" id="apiEndpointInput" dir="ltr" placeholder="https://your-api.example.com/nasdaq"
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl py-2.5 px-3.5 text-xs text-white placeholder-slate-500 outline-none transition text-left">
+                </div>
+
+                <div>
+                    <label for="apiKeyInput" class="block text-xs font-bold text-slate-300 mb-1">מפתח API / Bearer Token (אופציונלי)</label>
+                    <input type="password" id="apiKeyInput" dir="ltr" placeholder="הדבק מפתח API אם נדרש"
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl py-2.5 px-3.5 text-xs text-white placeholder-slate-500 outline-none transition text-left">
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-[11px] text-slate-400 space-y-1">
+                    <div class="font-bold text-slate-300">מבנה JSON צפוי מה-API (אופציונלי):</div>
+                    <code class="block text-sky-300 overflow-x-auto" dir="ltr">{"news": [...], "premarket": [...]}</code>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2">
+                <button onclick="clearApiConfig()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-300 border border-slate-700 text-xs font-bold transition">
+                    אפס API
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="testAndSaveApiConfig()" class="py-2 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">
+                        שמור ובדוק חיבור
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Deep Analysis Modal -->
     <div id="analysisModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
@@ -549,6 +604,7 @@
         let newsItems = [...initialNewsData];
         let watchlist = JSON.parse(localStorage.getItem('nasdaq_alpha_watchlist') || '[]');
         let premarketStocks = JSON.parse(localStorage.getItem('nasdaq_alpha_premarket') || 'null');
+        let apiConfig = JSON.parse(localStorage.getItem('nasdaq_alpha_api_config') || '{"endpoint":"","key":""}');
 
         if (!Array.isArray(premarketStocks)) {
             premarketStocks = ["NVDA", "TEVA", "LLY"].map(buildPremarketStockObj);
@@ -565,6 +621,23 @@
 
         function savePremarketStocks() {
             localStorage.setItem('nasdaq_alpha_premarket', JSON.stringify(premarketStocks));
+        }
+
+        function saveApiConfig() {
+            localStorage.setItem('nasdaq_alpha_api_config', JSON.stringify(apiConfig));
+            updateApiStatusBadge();
+        }
+
+        function updateApiStatusBadge() {
+            const badge = document.getElementById('apiStatusBadge');
+            if (!badge) return;
+            if (apiConfig && apiConfig.endpoint) {
+                badge.textContent = "API מחובר";
+                badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+            } else {
+                badge.textContent = "מקומי";
+                badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700";
+            }
         }
 
         function buildPremarketStockObj(ticker) {
@@ -620,7 +693,84 @@
             document.getElementById('watchlistCountBadge').textContent = watchlist.length;
         }
 
-        // 3. Filtering & Tab Functions
+        // 3. Database / API Sync
+        async function fetchFromConfiguredApi() {
+            if (!apiConfig || !apiConfig.endpoint) return { ok: false, reason: "no-endpoint" };
+
+            const headers = { "Accept": "application/json" };
+            if (apiConfig.key) {
+                headers["Authorization"] = `Bearer ${apiConfig.key}`;
+                headers["apikey"] = apiConfig.key;
+            }
+
+            const res = await fetch(apiConfig.endpoint, { method: "GET", headers });
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+            const data = await res.json();
+
+            if (Array.isArray(data.news) && data.news.length > 0) {
+                newsItems = data.news;
+            }
+            if (Array.isArray(data.premarket) && data.premarket.length > 0) {
+                premarketStocks = data.premarket;
+                savePremarketStocks();
+            }
+
+            updateTimestamp();
+            renderCards();
+            renderPremarketCards();
+            return { ok: true };
+        }
+
+        function openSettingsModal() {
+            document.getElementById('apiEndpointInput').value = apiConfig.endpoint || '';
+            document.getElementById('apiKeyInput').value = apiConfig.key || '';
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function clearApiConfig() {
+            apiConfig = { endpoint: "", key: "" };
+            saveApiConfig();
+            document.getElementById('apiEndpointInput').value = '';
+            document.getElementById('apiKeyInput').value = '';
+            newsItems = [...initialNewsData];
+            renderCards();
+            showToast('הגדרות ה-API אופסו למצב מקומי', 'info');
+        }
+
+        async function testAndSaveApiConfig() {
+            const endpoint = document.getElementById('apiEndpointInput').value.trim();
+            const key = document.getElementById('apiKeyInput').value.trim();
+
+            if (endpoint && !/^https?:\/\//i.test(endpoint)) {
+                showToast('הזן כתובת תקינה המתחילה ב-https://', 'info');
+                return;
+            }
+
+            apiConfig = { endpoint, key };
+            saveApiConfig();
+
+            if (!endpoint) {
+                closeSettingsModal();
+                showToast('נשמר מצב מקומי', 'info');
+                return;
+            }
+
+            try {
+                await fetchFromConfiguredApi();
+                closeSettingsModal();
+                showToast('החיבור ל-API הצליח והנתונים עודכנו', 'success');
+            } catch (err) {
+                showToast('ההגדרות נשמרו, אך החיבור ל-API נכשל כעת', 'info');
+            }
+        }
+
+        // 4. Filtering & Tab Functions
         function applyFilters() {
             renderCards();
         }
@@ -692,7 +842,7 @@
             }
         }
 
-        // 4. Rendering Cards
+        // 5. Rendering Cards
         function renderCards() {
             const container = document.getElementById('cardsContainer');
             const emptyState = document.getElementById('emptyState');
@@ -772,7 +922,7 @@
             }).join('');
         }
 
-        // 5. Watchlist & Pre-Market Actions
+        // 6. Watchlist & Pre-Market Actions
         function toggleWatchlist(ticker) {
             const idx = watchlist.indexOf(ticker);
             if (idx === -1) {
@@ -861,11 +1011,11 @@
                         <div class="grid grid-cols-3 gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800/90 mb-3 text-center">
                             <div>
                                 <span class="block text-[10px] text-slate-400">סגירה קודמת</span>
-                                <span class="ticker-badge text-xs sm:text-sm font-semibold text-slate-300">$${stock.lastClose.toFixed(2)}</span>
+                                <span class="ticker-badge text-xs sm:text-sm font-semibold text-slate-300">$${Number(stock.lastClose).toFixed(2)}</span>
                             </div>
                             <div class="border-x border-slate-800">
                                 <span class="block text-[10px] text-orange-300 font-medium">טרום מסחר</span>
-                                <span class="ticker-badge text-sm sm:text-base font-extrabold text-white">$${stock.preMarketPrice.toFixed(2)}</span>
+                                <span class="ticker-badge text-sm sm:text-base font-extrabold text-white">$${Number(stock.preMarketPrice).toFixed(2)}</span>
                             </div>
                             <div>
                                 <span class="block text-[10px] text-slate-400">שינוי</span>
@@ -874,7 +1024,7 @@
                         </div>
 
                         <div class="flex items-center justify-between text-xs text-slate-400 mb-3 px-1">
-                            <span>שינוי: <strong class="ticker-badge ${pos ? 'text-emerald-400' : 'text-rose-400'}">${sign}$${Math.abs(stock.changeAmt).toFixed(2)}</strong></span>
+                            <span>שינוי: <strong class="ticker-badge ${pos ? 'text-emerald-400' : 'text-rose-400'}">${sign}$${Math.abs(Number(stock.changeAmt)).toFixed(2)}</strong></span>
                             <span>נפח: <strong class="ticker-badge text-slate-200">${stock.volume}</strong></span>
                         </div>
 
@@ -893,19 +1043,33 @@
             }).join('');
         }
 
-        function refreshAllPremarket() {
+        async function refreshAllPremarket() {
             const btn = document.getElementById('refreshPremarketBtn');
             const icon = document.getElementById('premarketRefreshIcon');
             if (btn.disabled) return;
             btn.disabled = true;
             icon.classList.add('fa-spin');
 
+            try {
+                if (apiConfig && apiConfig.endpoint) {
+                    const res = await fetchFromConfiguredApi();
+                    if (res.ok) {
+                        showToast('נתוני טרום המסחר עודכנו מה-API', 'success');
+                        btn.disabled = false;
+                        icon.classList.remove('fa-spin');
+                        return;
+                    }
+                }
+            } catch (e) {
+                showToast('לא ניתן להתחבר ל-API, מעדכן מצב מקומי', 'info');
+            }
+
             setTimeout(() => {
                 premarketStocks = premarketStocks.map(stock => {
                     const tick = +((Math.random() * 1.2 - 0.4)).toFixed(2);
-                    const preMarketPrice = Math.max(1, +(stock.preMarketPrice + tick).toFixed(2));
-                    const changeAmt = +(preMarketPrice - stock.lastClose).toFixed(2);
-                    const changePct = +((changeAmt / stock.lastClose) * 100).toFixed(2);
+                    const preMarketPrice = Math.max(1, +(Number(stock.preMarketPrice) + tick).toFixed(2));
+                    const changeAmt = +(preMarketPrice - Number(stock.lastClose)).toFixed(2);
+                    const changePct = +((changeAmt / Number(stock.lastClose)) * 100).toFixed(2);
                     return { ...stock, preMarketPrice, changeAmt, changePct, updatedAt: "עודכן כעת" };
                 });
                 savePremarketStocks();
@@ -914,10 +1078,10 @@
                 showToast('נתוני טרום המסחר עודכנו', 'success');
                 btn.disabled = false;
                 icon.classList.remove('fa-spin');
-            }, 500);
+            }, 400);
         }
 
-        // 6. Modals & Toast
+        // 7. Modals & Toast
         function syncModalWatchlistButton(ticker) {
             const btn = document.getElementById('modalWatchlistBtn');
             const saved = watchlist.includes(ticker);
@@ -955,10 +1119,10 @@
             document.getElementById('modalTicker').textContent = stock.ticker;
             document.getElementById('modalCompany').textContent = stock.company;
             document.getElementById('modalCategory').textContent = "טרום מסחר (Pre-Market)";
-            document.getElementById('modalMomentum').textContent = `${sign}${stock.changePct}% ($${stock.preMarketPrice.toFixed(2)})`;
+            document.getElementById('modalMomentum').textContent = `${sign}${stock.changePct}% ($${Number(stock.preMarketPrice).toFixed(2)})`;
             document.getElementById('modalScoreBadge').textContent = `נפח ${stock.volume}`;
             document.getElementById('modalHeadline').textContent = `נתוני טרום מסחר עבור ${stock.ticker}`;
-            document.getElementById('modalDeepCatalyst').textContent = `${stock.catalyst}\nסגירה קודמת: $${stock.lastClose.toFixed(2)} | מחיר נוכחי בטרום מסחר: $${stock.preMarketPrice.toFixed(2)}`;
+            document.getElementById('modalDeepCatalyst').textContent = `${stock.catalyst}\nסגירה קודמת: $${Number(stock.lastClose).toFixed(2)} | מחיר נוכחי בטרום מסחר: $${Number(stock.preMarketPrice).toFixed(2)}`;
             document.getElementById('modalRisks').textContent = "נזילות נמוכה יותר ומרווחי מסחר רחבים יותר בטרום הפתיחה בהשוואה למסחר הרציף.";
             document.getElementById('modalExternalLink').href = `https://finance.yahoo.com/quote/${stock.ticker}`;
             syncModalWatchlistButton(stock.ticker);
@@ -996,11 +1160,16 @@
         window.addEventListener('click', (e) => {
             if (e.target.id === 'analysisModal') closeAnalysisModal();
             if (e.target.id === 'installModal') closeInstallModal();
+            if (e.target.id === 'settingsModal') closeSettingsModal();
         });
 
         window.addEventListener('DOMContentLoaded', () => {
+            updateApiStatusBadge();
             updateTimestamp();
             renderCards();
+            if (apiConfig && apiConfig.endpoint) {
+                fetchFromConfiguredApi().catch(() => {});
+            }
         });
     </script>
 </body>
